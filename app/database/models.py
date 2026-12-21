@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 import uuid
 
 from sqlalchemy import ForeignKey, Integer, String, Text, JSON, func
@@ -38,7 +39,7 @@ class Document(Base):
         nullable=False,
     )
 
-    error_message: Mapped[str | None] = mapped_column(
+    error_message: Mapped[Optional[str]] = mapped_column(
         Text,
         nullable=True,
     )
@@ -109,7 +110,7 @@ class Message(Base):
         nullable=False,
     )
 
-    sources: Mapped[list | None] = mapped_column(
+    sources: Mapped[Optional[list]] = mapped_column(
         JSON,
         nullable=True,
     )
@@ -143,7 +144,7 @@ class Feedback(Base):
         index=True,
     )
 
-    message_id: Mapped[int | None] = mapped_column(
+    message_id: Mapped[Optional[int]] = mapped_column(
         Integer,
         ForeignKey("messages.id", ondelete="SET NULL"),
         nullable=True,
@@ -154,7 +155,7 @@ class Feedback(Base):
         nullable=False,  # e.g., 1 (thumbs down) to 5 (thumbs up) or -1 / 1
     )
 
-    comment: Mapped[str | None] = mapped_column(
+    comment: Mapped[Optional[str]] = mapped_column(
         Text,
         nullable=True,
     )
@@ -163,6 +164,6 @@ class Feedback(Base):
         server_default=func.now(),
     )
 
-    message: Mapped["Message | None"] = relationship(
+    message: Mapped[Optional["Message"]] = relationship(
         back_populates="feedbacks",
     )

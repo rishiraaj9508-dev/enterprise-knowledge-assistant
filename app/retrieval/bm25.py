@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 from rank_bm25 import BM25Okapi
 
