@@ -1,0 +1,65 @@
+{
+  "title": "EKA - Redis Caching",
+  "uid": "eka-redis-caching",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Cache Hit Rate by Layer",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(eka_cache_hits_total[5m])) by (cache_layer) / clamp_min(sum(rate(eka_cache_hits_total[5m])) by (cache_layer) + sum(rate(eka_cache_misses_total[5m])) by (cache_layer), 1)",
+          "legendFormat": "{{cache_layer}} hit ratio"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Cache Hits vs Misses (ops/s)",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(eka_cache_hits_total[5m])) by (cache_layer)",
+          "legendFormat": "{{cache_layer}} hits"
+        },
+        {
+          "expr": "sum(rate(eka_cache_misses_total[5m])) by (cache_layer)",
+          "legendFormat": "{{cache_layer}} misses"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Redis Operation Latency (p95)",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(eka_cache_operation_duration_seconds_bucket[5m])) by (le, cache_layer))",
+          "legendFormat": "{{cache_layer}} p95"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Redis Failures & Bypasses",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(eka_cache_errors_total[5m])) by (cache_layer)",
+          "legendFormat": "{{cache_layer}} errors"
+        },
+        {
+          "expr": "sum(rate(eka_cache_bypasses_total[5m])) by (cache_layer)",
+          "legendFormat": "{{cache_layer}} bypasses"
+        }
+      ]
+    }
+  ]
+}

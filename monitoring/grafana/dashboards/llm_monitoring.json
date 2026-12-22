@@ -1,0 +1,57 @@
+{
+  "title": "EKA - LLM Monitoring",
+  "uid": "eka-llm-monitoring",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Token Consumption Rate (tokens/s)",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(eka_llm_tokens_total[5m])) by (model, token_type)",
+          "legendFormat": "{{model}} ({{token_type}})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Model Usage (requests/s)",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(eka_llm_requests_total[5m])) by (model, status)",
+          "legendFormat": "{{model}} ({{status}})"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "LLM Generation Errors",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum(rate(eka_llm_failures_total[5m])) by (model, error_type)",
+          "legendFormat": "{{model}} - {{error_type}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Estimated Cost USD (Verified Models Only)",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "(sum(eka_llm_tokens_total{model=\"llama-3.1-8b-instant\",token_type=\"input\"}) / 1000000 * 0.05) + (sum(eka_llm_tokens_total{model=\"llama-3.1-8b-instant\",token_type=\"output\"}) / 1000000 * 0.08)",
+          "legendFormat": "llama-3.1-8b-instant (USD)"
+        }
+      ]
+    }
+  ]
+}
