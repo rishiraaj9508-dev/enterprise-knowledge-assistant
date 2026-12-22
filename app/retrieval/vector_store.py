@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 from pathlib import Path
 from threading import RLock
@@ -6,6 +8,8 @@ import uuid
 import faiss
 import numpy as np
 
+from app.cache.cache_service import CacheService, cache_service as default_cache_service
+from app.config import settings
 from app.retrieval.embeddings import EmbeddingService, get_embedding_service
 
 
@@ -16,6 +20,7 @@ class VectorStore:
         self,
         index_dir: str | Path = "data/indexes",
         embedding_service: EmbeddingService | None = None,
+        cache_service: CacheService | None = None,
     ):
         self.index_dir = Path(index_dir)
         self.index_dir.mkdir(parents=True, exist_ok=True)
@@ -23,6 +28,7 @@ class VectorStore:
         self.meta_path = self.index_dir / "chunks.json"
 
         self.embedding_service = embedding_service or get_embedding_service()
+        self.cache_service = cache_service or default_cache_service
         self._lock = RLock()
         self.index: faiss.IndexFlatIP | None = None
         self.chunks: list[dict] = []
@@ -103,6 +109,7 @@ class VectorStore:
             self.index.add(embeddings)
             self.chunks.extend(prepared)
             self.save()
+        self.cache_service.bump_corpus_version()
 
         return len(prepared)
 
@@ -119,22 +126,42 @@ class VectorStore:
             self.chunks = remaining
             self._rebuild_index_locked()
             self.save()
-            return removed
+        self.cache_service.bump_corpus_version()
+        return removed
 
     def clear(self) -> None:
         with self._lock:
             self.chunks = []
             self.index = None
             self.save()
+        self.cache_service.bump_corpus_version()
 
     def search(
         self,
         query: str,
         top_k: int = 5,
         document_ids: list[int] | None = None,
+        access_scope: str = "default",
     ) -> list[dict]:
         if not query.strip() or top_k <= 0:
             return []
+
+        corpus_version = self.cache_service.get_corpus_version()
+        embedding_model = getattr(self.embedding_service, "model_name", settings.embedding_model)
+        key_payload = {
+            "query": self.cache_service.normalize_text(query),
+            "embedding_model": embedding_model,
+            "search_type": "vector",
+            "top_k": top_k,
+            "document_ids": sorted(document_ids) if document_ids else None,
+            "corpus_version": corpus_version,
+            "chunk_count": self.count,
+            "access_scope": access_scope,
+        }
+        cache_key = f"eka:ret:{corpus_version}:{self.cache_service.hash_payload(key_payload)}"
+        cached = self.cache_service.get_json(cache_key, cache_layer="retrieval")
+        if isinstance(cached, list):
+            return cached
 
         with self._lock:
             if self.index is None or not self.chunks:
@@ -163,4 +190,11 @@ class VectorStore:
                 if len(results) >= top_k:
                     break
 
-            return results
+        if results:
+            self.cache_service.set_json(
+                cache_key,
+                results,
+                ttl=settings.retrieval_cache_ttl,
+                cache_layer="retrieval",
+            )
+        return results
