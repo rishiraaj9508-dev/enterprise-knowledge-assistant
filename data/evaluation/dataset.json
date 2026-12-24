@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "eval-001",
+      "question": "What authentication method is required for all employees?",
+      "reference_answer": "All employees must enable multi-factor authentication (MFA) for security.",
+      "relevant_contexts": [
+        "All employees must enable MFA for security."
+      ],
+      "expected_sources": ["security_policy.txt"],
+      "required_keywords": ["MFA", "employees"]
+    },
+    {
+      "id": "eval-002",
+      "question": "How many days of PTO and vacation leave do employees receive?",
+      "reference_answer": "Employees receive 20 days of PTO and vacation leave.",
+      "relevant_contexts": [
+        "Employees receive 20 days of PTO and vacation leave."
+      ],
+      "expected_sources": ["hr_handbook.txt"],
+      "required_keywords": ["20", "PTO", "vacation"]
+    },
+    {
+      "id": "eval-003",
+      "question": "What does new hire onboarding include?",
+      "reference_answer": "New hire onboarding includes laptop setup and security training.",
+      "relevant_contexts": [
+        "New hire onboarding includes laptop setup and security training."
+      ],
+      "expected_sources": ["it_onboarding.txt"],
+      "required_keywords": ["onboarding", "laptop"]
+    }
+  ]
+}
